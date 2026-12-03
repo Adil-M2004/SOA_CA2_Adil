@@ -1,13 +1,19 @@
+using SOA_CA2_Adil.Data;
+
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("Movies")
-?? "Data Source=Movies.db";
+//new line: Get the connection string from appsettings.json
+var connectionString = builder.Configuration.GetConnectionString("Cars")
+    ?? "Data Source=Cars.db;Foreign Keys=True";
 
 // Add services to the container.
 
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+
+//NEW LINE: Add the CarContext to the DI container
+builder.Services.AddSqlite<CarContext>(connectionString);
 
 var app = builder.Build();
 
