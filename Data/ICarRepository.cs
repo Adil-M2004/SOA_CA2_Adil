@@ -27,4 +27,4 @@ public interface ICarRepository
     Task<int> AddListingAsync(Listing item);
     Task<bool> UpdateListingAsync(Listing item);
     Task<bool> DeleteListingAsync(int id);
-}D
+}
