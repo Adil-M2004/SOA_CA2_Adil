@@ -1,7 +1,6 @@
-﻿
-    using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 
-   namespace SOA_CA2_Adil.DTOs;
+   namespace SOA_CA2_Adil.Dtos;
 
     public record CarModelCreateDto(
         [Required, StringLength(100)] string Name,
