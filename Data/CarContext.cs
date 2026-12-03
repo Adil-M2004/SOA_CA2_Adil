@@ -1,6 +1,8 @@
-﻿using System.Reflection;
+﻿using Microsoft.EntityFrameworkCore;
+using SOA_CA2_Adil.Models;
 
-namespace SOA_CA2_Adil.Data
+namespace SOA_CA2_Adil.Data;
+
 public class CarContext : DbContext
 {
     public CarContext(DbContextOptions<CarContext> options)
