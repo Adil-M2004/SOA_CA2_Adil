@@ -1,5 +1,8 @@
 var builder = WebApplication.CreateBuilder(args);
 
+var connectionString = builder.Configuration.GetConnectionString("Movies")
+?? "Data Source=Movies.db";
+
 // Add services to the container.
 
 builder.Services.AddControllers();
