@@ -1,5 +1,6 @@
 using Scalar.AspNetCore;
 using SOA_CA2_Adil.Data;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +13,12 @@ builder.Services.AddSqlite<CarContext>(connectionString);
 builder.Services.AddScoped<ICarRepository, CarRepository>(); //New Line: Register the CarRepository as a scoped service for ICarRepository
 
 var app = builder.Build();
+
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var database = scope.ServiceProvider.GetRequiredService<CarContext>();
+    await database.Database.MigrateAsync();
+}
 
 if (app.Environment.IsDevelopment())
 {
