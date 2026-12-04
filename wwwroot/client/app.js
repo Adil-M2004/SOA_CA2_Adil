@@ -28,7 +28,7 @@ function listingCard(car) {
     title.textContent = car.title;
 
     const model = document.createElement("p");
-    model.textContent = `${car.makeName} ${car.carModelName}`;
+    model.textContent = `${car.makeName} ${car.modelName}`;
 
     const details = document.createElement("p");
     details.textContent = `${car.year} · ${number.format(car.mileageKm)} km`;
