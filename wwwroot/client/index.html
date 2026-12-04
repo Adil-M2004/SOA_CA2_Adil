@@ -1,0 +1,182 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Used Car Listings</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: system-ui, sans-serif;
+            background: #f2f5f4;
+            color: #172a24;
+        }
+
+        main {
+            max-width: 960px;
+            margin: auto;
+            padding: 24px 16px;
+        }
+
+        form, .card {
+            padding: 16px;
+            border: 1px solid #d5e0dc;
+            border-radius: 12px;
+            background: white;
+        }
+
+        form, #listings {
+            display: grid;
+            gap: 12px;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+        }
+
+        form {
+            align-items: end;
+        }
+
+        label {
+            display: grid;
+            gap: 6px;
+        }
+
+        input, select, button {
+            box-sizing: border-box;
+            width: 100%;
+            min-width: 0;
+            padding: 10px;
+            border: 1px solid #849b92;
+            border-radius: 6px;
+            font: inherit;
+        }
+
+        button {
+            background: #174e3c;
+            color: white;
+            cursor: pointer;
+        }
+
+        .card h2 {
+            margin: 0 0 8px;
+            font-size: 1.2rem;
+        }
+
+        .card p {
+            margin: 8px 0;
+        }
+
+        .price {
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Used Car Listings</h1>
+
+        <form id="filters">
+            <label>
+                Make
+                <select id="make">
+                    <option value="">All makes</option>
+                </select>
+            </label>
+
+            <label>
+                Maximum price (€)
+                <input id="maxPrice" type="number" min="0" max="2147483647" step="1">
+            </label>
+
+            <button type="submit">Apply filters</button>
+        </form>
+
+        <p id="status" role="status"></p>
+        <section id="listings" aria-label="Car listings"></section>
+    </main>
+
+    <script>const filters = document.querySelector("#filters");
+        const make = document.querySelector("#make");
+        const maxPrice = document.querySelector("#maxPrice");
+        const status = document.querySelector("#status");
+        const listings = document.querySelector("#listings");
+        const submitButton = filters.querySelector("button");
+
+        const euro = new Intl.NumberFormat("en-IE", {
+            style: "currency",
+            currency: "EUR",
+            maximumFractionDigits: 0
+        });
+        const number = new Intl.NumberFormat("en-IE");
+
+        async function getJson(url) {
+            const response = await fetch(url);
+            if (!response.ok) {
+                throw new Error(`The API returned ${response.status}.`);
+            }
+            return response.json();
+        }
+
+        function listingCard(car) {
+            const card = document.createElement("article");
+            card.className = "card";
+
+            const title = document.createElement("h2");
+            title.textContent = car.title;
+
+            const model = document.createElement("p");
+            model.textContent = `${car.makeName} ${car.carModelName}`;
+
+            const details = document.createElement("p");
+            details.textContent = `${car.year} · ${number.format(car.mileageKm)} km`;
+
+            const price = document.createElement("p");
+            price.className = "price";
+            price.textContent = euro.format(car.priceEuro);
+
+            card.append(title, model, details, price);
+            return card;
+        }
+
+        async function loadListings() {
+            const query = new URLSearchParams();
+            if (make.value) query.set("makeId", make.value);
+            if (maxPrice.value !== "") query.set("maxPriceEuro", maxPrice.value);
+
+            submitButton.disabled = true;
+            status.textContent = "Loading listings…";
+            listings.replaceChildren();
+
+            try {
+                const cars = await getJson(`/api/listings?${query}`);
+                listings.replaceChildren(...cars.map(listingCard));
+                status.textContent = cars.length === 0
+                    ? "No listings match these filters."
+                    : `${cars.length} ${cars.length === 1 ? "listing" : "listings"} found.`;
+            } catch (error) {
+                status.textContent = `Could not load listings. ${error.message}`;
+            } finally {
+                submitButton.disabled = false;
+            }
+        }
+
+        filters.addEventListener("submit", event => {
+            event.preventDefault();
+            loadListings();
+        });
+
+        async function loadMakes() {
+            try {
+                const makes = await getJson("/api/makes");
+                for (const item of makes) {
+                    make.add(new Option(item.name, item.id));
+                }
+            } catch {
+                make.disabled = true;
+                make.options[0].textContent = "Makes unavailable";
+            }
+        }
+
+        loadMakes();
+        loadListings();</script>
+</body>
+</html>

@@ -2,8 +2,8 @@
   "profiles": {
     "http": {
       "commandName": "Project",
-      "launchBrowser": true, //Added this line to launch browser automatically
-      "launchUrl": "scalar/v1", // Added this line to specify the URL to launch
+      "launchBrowser": true, // New Line: To make it work on the mobile client
+      "launchUrl": "client/index.html", // New Line: To make it work on the mobile client
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       },
@@ -11,8 +11,8 @@
       "applicationUrl": "http://localhost:5095"
     },
     "https": {
-      "launchBrowser": true, //Added this line to launch browser automatically
-      "launchUrl": "scalar/v1", // Added this line to specify the URL to launch
+      "launchBrowser": true, // New Line: To make it work on the mobile client
+      "launchUrl": "client/index.html", // New Line: To make it work on the mobile client
       "commandName": "Project",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
