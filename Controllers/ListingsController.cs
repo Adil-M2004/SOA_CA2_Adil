@@ -1,99 +1,84 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using SOA_CA2_Adil.Models;
 using SOA_CA2_Adil.Data;
+using SOA_CA2_Adil.Dtos;
+using SOA_CA2_Adil.Models;
+using System.ComponentModel.DataAnnotations;
 
-[Route("api/[controller]")]
+namespace SOA_CA2_Adil.Controllers;
+
 [ApiController]
-public class ListingsController : ControllerBase
+[Route("api/listings")]
+public class ListingsController(ICarRepository repository) : ControllerBase
 {
-    private readonly CarContext _context;
-    public ListingsController(CarContext context)
-    {
-        _context = context;
-    }
-
-    // GET: api/Listing
+    /// <summary>Lists all matching listings.</summary>
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<Listing>>> GetListing()
+    public async Task<ActionResult<List<ListingDto>>> List([FromQuery] int? makeId, [FromQuery, Range(0, int.MaxValue)] int? maxPriceEuro) =>
+        await repository.ListListingsAsync(makeId, maxPriceEuro);
+
+    /// <summary>Gets a single listing by ID.</summary>
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<ListingDto>> Get(int id)
     {
-        return await _context.Listings.ToListAsync();
+        var item = await repository.GetListingAsync(id);
+        return item is null ? NotFound() : item;
     }
 
-    // GET: api/Listing/5
-    [HttpGet("{id}")]
-    public async Task<ActionResult<Listing>> GetListing(int id)
+    /// <summary>Creates a listing. Requires X-Api-Key.</summary>
+    [HttpPost]
+    public async Task<ActionResult<ListingDto>> Create(ListingCreateDto input)
     {
-        var listing = await _context.Listings.FindAsync(id);
+        if (await repository.GetCarModelAsync(input.CarModelId) is null)
+            return BadRequest(new ProblemDetails { Title = "The referenced carmodel does not exist." });
 
-        if (listing == null)
+        var item = new Listing
         {
-            return NotFound();
-        }
-
-        return listing;
-    }
-
-    // PUT: api/Listing/5
-    // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
-    [HttpPut("{id}")]
-    public async Task<IActionResult> PutListing(int? id, Listing listing)
-    {
-        if (id != listing.Id)
-        {
-            return BadRequest();
-        }
-
-        _context.Entry(listing).State = EntityState.Modified;
-
+            Title = input.Title,
+            Year = input.Year,
+            PriceEuro = input.PriceEuro,
+            MileageKm = input.MileageKm,
+            CarModelId = input.CarModelId,
+        };
         try
         {
-            await _context.SaveChangesAsync();
+            var id = await repository.AddListingAsync(item);
+            return CreatedAtAction(nameof(Get), new { id }, await repository.GetListingAsync(id));
         }
-        catch (DbUpdateConcurrencyException)
+        catch (Exception error) when (CarRepository.IsRelationshipConflict(error))
         {
-            if (!ListingExists(id))
-            {
-                return NotFound();
-            }
-            else
-            {
-                throw;
-            }
+            return Conflict(new ProblemDetails { Title = "The parent record changed while saving." });
         }
-
-        return NoContent();
     }
 
-    // POST: api/Listing
-    // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
-    [HttpPost]
-    public async Task<ActionResult<Listing>> PostListing(Listing listing)
+    /// <summary>Updates a listing. Requires X-Api-Key.</summary>
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(int id, ListingUpdateDto input)
     {
-        _context.Listings.Add(listing);
-        await _context.SaveChangesAsync();
+        if (await repository.GetCarModelAsync(input.CarModelId) is null)
+            return BadRequest(new ProblemDetails { Title = "The referenced carmodel does not exist." });
 
-        return CreatedAtAction("GetListing", new { id = listing.Id }, listing);
-    }
-
-    // DELETE: api/Listing/5
-    [HttpDelete("{id}")]
-    public async Task<IActionResult> DeleteListing(int? id)
-    {
-        var listing = await _context.Listings.FindAsync(id);
-        if (listing == null)
+        var item = new Listing
         {
-            return NotFound();
+            Id = id,
+            Title = input.Title,
+            Year = input.Year,
+            PriceEuro = input.PriceEuro,
+            MileageKm = input.MileageKm,
+            CarModelId = input.CarModelId,
+        };
+        try
+        {
+            return await repository.UpdateListingAsync(item) ? NoContent() : NotFound();
         }
-
-        _context.Listings.Remove(listing);
-        await _context.SaveChangesAsync();
-
-        return NoContent();
+        catch (Exception error) when (CarRepository.IsRelationshipConflict(error))
+        {
+            return Conflict(new ProblemDetails { Title = "The parent record changed while saving." });
+        }
     }
 
-    private bool ListingExists(int? id)
+    /// <summary>Deletes a listing. Requires X-Api-Key.</summary>
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
     {
-        return _context.Listings.Any(e => e.Id == id);
+        return await repository.DeleteListingAsync(id) ? NoContent() : NotFound();
     }
 }

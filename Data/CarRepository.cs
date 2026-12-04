@@ -5,7 +5,7 @@ using SOA_CA2_Adil.Data;
 using SOA_CA2_Adil.Dtos;
 using SOA_CA2_Adil.Models;
 
-namespace CarApi.Data;
+namespace SOA_CA2_Adil.Data;
 
 public class CarRepository(CarContext context) : ICarRepository
 {

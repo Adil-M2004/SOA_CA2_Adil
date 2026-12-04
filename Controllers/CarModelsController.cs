@@ -1,99 +1,84 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using SOA_CA2_Adil.Models;
 using SOA_CA2_Adil.Data;
+using SOA_CA2_Adil.Dtos;
+using SOA_CA2_Adil.Models;
 
-[Route("api/[controller]")]
+namespace SOA_CA2_Adil.Controllers;
+
 [ApiController]
-public class CarModelsController : ControllerBase
+[Route("api/models")]
+public class CarModelsController(ICarRepository repository) : ControllerBase
 {
-    private readonly CarContext _context;
-    public CarModelsController(CarContext context)
-    {
-        _context = context;
-    }
-
-    // GET: api/CarModel
+    /// <summary>Lists all matching models.</summary>
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<CarModel>>> GetCarModel()
+    public async Task<ActionResult<List<CarModelDto>>> List() =>
+        await repository.ListCarModelsAsync();
+
+    /// <summary>Gets a single model by ID.</summary>
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<CarModelDto>> Get(int id)
     {
-        return await _context.CarModels.ToListAsync();
+        var item = await repository.GetCarModelAsync(id);
+        return item is null ? NotFound() : item;
     }
 
-    // GET: api/CarModel/5
-    [HttpGet("{id}")]
-    public async Task<ActionResult<CarModel>> GetCarModel(int id)
+    /// <summary>Creates a model. Requires X-Api-Key.</summary>
+    [HttpPost]
+    public async Task<ActionResult<CarModelDto>> Create(CarModelCreateDto input)
     {
-        var carmodel = await _context.CarModels.FindAsync(id);
+        if (await repository.GetMakeAsync(input.MakeId) is null)
+            return BadRequest(new ProblemDetails { Title = "The referenced make does not exist." });
 
-        if (carmodel == null)
+        var item = new CarModel
         {
-            return NotFound();
-        }
-
-        return carmodel;
-    }
-
-    // PUT: api/CarModel/5
-    // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
-    [HttpPut("{id}")]
-    public async Task<IActionResult> PutCarModel(int? id, CarModel carmodel)
-    {
-        if (id != carmodel.Id)
-        {
-            return BadRequest();
-        }
-
-        _context.Entry(carmodel).State = EntityState.Modified;
-
+            Name = input.Name,
+            MakeId = input.MakeId,
+        };
         try
         {
-            await _context.SaveChangesAsync();
+            var id = await repository.AddCarModelAsync(item);
+            return CreatedAtAction(nameof(Get), new { id }, await repository.GetCarModelAsync(id));
         }
-        catch (DbUpdateConcurrencyException)
+        catch (Exception error) when (CarRepository.IsRelationshipConflict(error))
         {
-            if (!CarModelExists(id))
-            {
-                return NotFound();
-            }
-            else
-            {
-                throw;
-            }
+            return Conflict(new ProblemDetails { Title = "The parent record changed while saving." });
         }
-
-        return NoContent();
     }
 
-    // POST: api/CarModel
-    // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
-    [HttpPost]
-    public async Task<ActionResult<CarModel>> PostCarModel(CarModel carmodel)
+    /// <summary>Updates a model. Requires X-Api-Key.</summary>
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(int id, CarModelUpdateDto input)
     {
-        _context.CarModels.Add(carmodel);
-        await _context.SaveChangesAsync();
+        if (await repository.GetMakeAsync(input.MakeId) is null)
+            return BadRequest(new ProblemDetails { Title = "The referenced make does not exist." });
 
-        return CreatedAtAction("GetCarModel", new { id = carmodel.Id }, carmodel);
-    }
-
-    // DELETE: api/CarModel/5
-    [HttpDelete("{id}")]
-    public async Task<IActionResult> DeleteCarModel(int? id)
-    {
-        var carmodel = await _context.CarModels.FindAsync(id);
-        if (carmodel == null)
+        var item = new CarModel
         {
-            return NotFound();
+            Id = id,
+            Name = input.Name,
+            MakeId = input.MakeId,
+        };
+        try
+        {
+            return await repository.UpdateCarModelAsync(item) ? NoContent() : NotFound();
         }
-
-        _context.CarModels.Remove(carmodel);
-        await _context.SaveChangesAsync();
-
-        return NoContent();
+        catch (Exception error) when (CarRepository.IsRelationshipConflict(error))
+        {
+            return Conflict(new ProblemDetails { Title = "The parent record changed while saving." });
+        }
     }
 
-    private bool CarModelExists(int? id)
+    /// <summary>Deletes a model. Requires X-Api-Key.</summary>
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
     {
-        return _context.CarModels.Any(e => e.Id == id);
+        try
+        {
+            return await repository.DeleteCarModelAsync(id) ? NoContent() : NotFound();
+        }
+        catch (Exception error) when (CarRepository.IsRelationshipConflict(error))
+        {
+            return Conflict(new ProblemDetails { Title = "Remove or reassign dependent records first." });
+        }
     }
 }

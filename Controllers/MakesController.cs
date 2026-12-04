@@ -1,99 +1,63 @@
+
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using SOA_CA2_Adil.Models;
 using SOA_CA2_Adil.Data;
+using SOA_CA2_Adil.Dtos;
+using SOA_CA2_Adil.Models;
 
-[Route("api/[controller]")]
+namespace SOA_CA2_Adil.Controllers;
+
 [ApiController]
-public class MakesController : ControllerBase
+[Route("api/makes")]
+public class MakesController(ICarRepository repository) : ControllerBase
 {
-    private readonly CarContext _context;
-    public MakesController(CarContext context)
-    {
-        _context = context;
-    }
-
-    // GET: api/Make
+    /// <summary>Lists all matching makes.</summary>
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<Make>>> GetMake()
+    public async Task<ActionResult<List<MakeDto>>> List() =>
+        await repository.ListMakesAsync();
+
+    /// <summary>Gets a single make by ID.</summary>
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<MakeDto>> Get(int id)
     {
-        return await _context.Makes.ToListAsync();
+        var item = await repository.GetMakeAsync(id);
+        return item is null ? NotFound() : item;
     }
 
-    // GET: api/Make/5
-    [HttpGet("{id}")]
-    public async Task<ActionResult<Make>> GetMake(int id)
+    /// <summary>Creates a make. Requires X-Api-Key.</summary>
+    [HttpPost]
+    public async Task<ActionResult<MakeDto>> Create(MakeCreateDto input)
     {
-        var make = await _context.Makes.FindAsync(id);
-
-        if (make == null)
+        var item = new Make
         {
-            return NotFound();
-        }
-
-        return make;
+            Name = input.Name,
+        };
+        var id = await repository.AddMakeAsync(item);
+        return CreatedAtAction(nameof(Get), new { id }, await repository.GetMakeAsync(id));
     }
 
-    // PUT: api/Make/5
-    // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
-    [HttpPut("{id}")]
-    public async Task<IActionResult> PutMake(int? id, Make make)
+    /// <summary>Updates a make. Requires X-Api-Key.</summary>
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(int id, MakeUpdateDto input)
     {
-        if (id != make.Id)
+        var item = new Make
         {
-            return BadRequest();
-        }
+            Id = id,
+            Name = input.Name,
+        };
+        return await repository.UpdateMakeAsync(item) ? NoContent() : NotFound();
+    }
 
-        _context.Entry(make).State = EntityState.Modified;
-
+    /// <summary>Deletes a make. Requires X-Api-Key.</summary>
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
         try
         {
-            await _context.SaveChangesAsync();
+            return await repository.DeleteMakeAsync(id) ? NoContent() : NotFound();
         }
-        catch (DbUpdateConcurrencyException)
+        catch (Exception error) when (CarRepository.IsRelationshipConflict(error))
         {
-            if (!MakeExists(id))
-            {
-                return NotFound();
-            }
-            else
-            {
-                throw;
-            }
+            return Conflict(new ProblemDetails { Title = "Remove or reassign dependent records first." });
         }
-
-        return NoContent();
-    }
-
-    // POST: api/Make
-    // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
-    [HttpPost]
-    public async Task<ActionResult<Make>> PostMake(Make make)
-    {
-        _context.Makes.Add(make);
-        await _context.SaveChangesAsync();
-
-        return CreatedAtAction("GetMake", new { id = make.Id }, make);
-    }
-
-    // DELETE: api/Make/5
-    [HttpDelete("{id}")]
-    public async Task<IActionResult> DeleteMake(int? id)
-    {
-        var make = await _context.Makes.FindAsync(id);
-        if (make == null)
-        {
-            return NotFound();
-        }
-
-        _context.Makes.Remove(make);
-        await _context.SaveChangesAsync();
-
-        return NoContent();
-    }
-
-    private bool MakeExists(int? id)
-    {
-        return _context.Makes.Any(e => e.Id == id);
     }
 }
