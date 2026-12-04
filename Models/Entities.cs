@@ -27,3 +27,5 @@
         public int CarModelId { get; set; }
         public CarModel CarModel { get; set; } = null!;
     }
+
+}
