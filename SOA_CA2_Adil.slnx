@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="../SOA_CA2_Adil.Tests/SOA_CA2_Adil.Tests.csproj" Id="d8faac58-5720-4435-9d9e-610399b96083" />
   <Project Path="SOA_CA2_Adil.csproj" />
 </Solution>
