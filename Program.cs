@@ -20,6 +20,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles(); // New line: Enable serving static files from the wwwroot folder
 app.UseAuthorization();
 
 app.MapControllers();
