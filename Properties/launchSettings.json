@@ -2,6 +2,8 @@
   "profiles": {
     "http": {
       "commandName": "Project",
+      "launchBrowser": true, //Added this line to launch browser automatically
+      "launchUrl": "scalar/v1", // Added this line to specify the URL to launch
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       },
@@ -9,6 +11,8 @@
       "applicationUrl": "http://localhost:5095"
     },
     "https": {
+      "launchBrowser": true, //Added this line to launch browser automatically
+      "launchUrl": "scalar/v1", // Added this line to specify the URL to launch
       "commandName": "Project",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
